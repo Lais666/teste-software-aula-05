@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Aula 05 — Teste de Software: performance, estresse e recuperação</title>
+<link rel="stylesheet" href="deck/deck.css?v=2">
+<link rel="stylesheet" href="deck/devcode.css">
+<style>
+  :root { --acento:#D7141D; --acento2:#0A8A94; --verde:#1f9d55; --laranja:#C26A00; }
+  .slide > p, .slide > h1, .slide > figure { margin:0; }
+  .slide > .card { position:absolute; }
+  .dcbox { position:absolute; }
+  .img-fallback { background: linear-gradient(135deg, #f7f7f3, #e4e4dc); }
+  @keyframes treme { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  @keyframes pulsa { 50%{ transform:scale(1.03) } }
+  @keyframes gira360 { to { transform:rotate(360deg) } }
+  .confete { position:fixed; width:12px; height:18px; top:-20px; z-index:9999; pointer-events:none; animation:cai 1.6s linear forwards; }
+  @keyframes cai { to { transform:translateY(110vh) rotate(720deg); } }
+  .badge-quiz { position:absolute; right:96px; top:120px; font:400 34px/1 var(--tit); color:var(--branco); background:var(--acento); padding:12px 22px; border-radius:12px; transform:rotate(3deg); }
+  .fonte { font:500 18px/1.3 var(--mono); color:var(--cinza); }
+  .btn { font:700 21px/1 var(--txt); padding:16px 22px; border-radius:14px; border:3px solid var(--tinta); background:var(--branco); cursor:pointer; transition:.2s var(--ease); }
+  .btn:hover { transform:translateY(-3px); }
+  .btn.at { background:var(--tinta); color:#fff; }
+  .btn.run { background:var(--acento2); border-color:var(--acento2); color:#fff; }
+  .rodape { font:500 24px/1.4 var(--txt); }
+
+  /* capa */
+  #capa .bg { left:0; top:0; width:1600px; height:900px; object-fit:cover; }
+  #capa .veu { left:0; top:0; width:1600px; height:900px; background:linear-gradient(90deg, rgba(240,240,236,.97) 0%, rgba(240,240,236,.92) 45%, rgba(240,240,236,0) 78%); }
+  #capa .olho { left:96px; top:210px; font:700 22px/1 var(--mono); letter-spacing:.3em; color:var(--acento); }
+  #capa h1 { left:88px; top:262px; font-size:118px; }
+  #capa h1 span { display:block; }
+  #capa .sub { left:96px; top:620px; width:680px; font:500 28px/1.35 var(--txt); color:var(--tinta2); }
+  #capa .term { left:96px; top:740px; font:500 22px/1 var(--mono); color:var(--tinta2); }
+
+  /* quiz genérico */
+  .quizbox { left:96px; top:255px; width:1408px; }
+  .quizbox .pergunta { font:700 38px/1.2 var(--txt); margin-bottom:24px; }
+  .quizbox .ops { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .quizbox .ops button { text-align:left; font:600 25px/1.25 var(--txt); padding:18px 24px; min-height:88px; border-radius:16px; border:2px solid var(--linha); background:var(--branco); cursor:pointer; display:flex; gap:18px; align-items:center; transition:.25s var(--ease); }
+  .quizbox .ops button b { flex:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; background:var(--tinta); color:var(--branco); font:400 28px/1 var(--tit); }
+  .quizbox .ops button:hover:not(:disabled) { border-color:var(--tinta); transform:translateY(-3px); }
+  .quizbox .ops button.certa { border-color:var(--verde); background:#e6f6ec; animation:pulsa .5s; }
+  .quizbox .ops button.certa b { background:var(--verde); }
+  .quizbox .ops button.errada { border-color:var(--acento); background:#fdeaea; animation:treme .35s; }
+  .quizbox .ops button.errada b { background:var(--acento); }
+  .quizbox .ops button:disabled { cursor:default; }
+  .quizbox .explica { margin-top:18px; font:500 24px/1.35 var(--txt); color:var(--tinta2); opacity:0; transform:translateY(10px); transition:.4s var(--ease); min-height:66px; }
+  .quizbox .explica.on { opacity:1; transform:none; }
+  .quizbox .nav { margin-top:10px; display:flex; justify-content:space-between; align-items:center; font:600 22px/1 var(--mono); color:var(--cinza); }
+  .quizbox .nav button { font:700 22px/1 var(--txt); padding:14px 24px; border-radius:12px; border:2px solid var(--tinta); background:var(--tinta); color:var(--branco); cursor:pointer; visibility:hidden; }
+  .quizbox .nav button.on { visibility:visible; }
+
+  /* impacto */
+  .impacto .mega { left:96px; top:240px; font-size:116px; line-height:1; width:1400px; }
+  .impacto .sub { left:100px; top:640px; width:1200px; font:500 32px/1.35 var(--txt); color:var(--tinta2); }
+  #gancho .mega { width:820px; font-size:104px; }
+  #gancho .sub { width:800px; top:620px; }
+  #gancho .foto { left:960px; top:200px; width:544px; height:440px; }
+
+  /* tres tecnicas */
+  #tecnicas .grade3 { left:96px; top:265px; width:1408px; gap:22px; }
+  #tecnicas .card { padding:28px; gap:10px; }
+  #tecnicas .card h3 { font-size:40px; }
+  #tecnicas .card .q { font:700 26px/1.3 var(--txt); color:var(--acento); }
+  #tecnicas .card .foto2 { height:150px; border-radius:10px; object-fit:cover; width:100%; }
+  #tecnicas .rodape { left:96px; top:735px; width:1380px; }
+
+  /* espera */
+  #espera .botoes { left:96px; top:270px; width:1408px; display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+  #espera .botoes button { font:400 54px/1 var(--tit); padding:26px 10px; border-radius:16px; border:3px solid var(--tinta); background:#fff; cursor:pointer; transition:.2s var(--ease); }
+  #espera .botoes button small { display:block; font:600 18px/1.2 var(--txt); margin-top:8px; color:var(--cinza); }
+  #espera .botoes button:hover { transform:translateY(-3px); }
+  #espera .palco { left:96px; top:460px; width:900px; height:250px; background:#fff; border:1px solid var(--linha); border-radius:16px; box-shadow:var(--sombra); display:grid; place-items:center; font:800 40px/1.2 var(--txt); text-align:center; }
+  #espera .palco .spin { width:64px; height:64px; border-radius:50%; border:8px solid var(--linha); border-top-color:var(--acento2); animation:gira360 .8s linear infinite; margin:0 auto 14px; }
+  #espera .lado { left:1040px; top:460px; width:396px; }
+  #espera .fonte { left:96px; top:735px; width:900px; font-size:16px; }
+
+  /* requisito */
+  #requisito .grade2 { left:96px; top:270px; width:1408px; }
+  #requisito .card { gap:12px; }
+  #requisito .card h3 { font-size:38px; }
+  #requisito .card .frase { font:700 30px/1.3 var(--txt); }
+  #requisito .ruim .frase { color:var(--acento); } #requisito .bom .frase { color:var(--verde); }
+  #requisito .rodape { left:96px; top:690px; width:1380px; }
+
+  /* p95 */
+  #p95 svg.g { left:96px; top:255px; width:960px; height:500px; }
+  #p95 svg.g rect.b { fill:var(--acento2); transition:height .5s var(--ease), y .5s var(--ease), fill .3s; }
+  #p95 svg.g rect.b.lenta { fill:var(--acento); }
+  #p95 svg.g line.ref { stroke-width:4; stroke-dasharray:10 8; transition:opacity .4s; }
+  #p95 svg.g text { font:700 20px var(--mono); }
+  #p95 .lado { left:1100px; top:262px; width:336px; display:flex; flex-direction:column; gap:12px; }
+  #p95 .lado .btn { width:100%; }
+  #p95 .lado p { margin:0; font:500 21px/1.4 var(--txt); color:var(--tinta2); }
+
+  /* devcode mede */
+  #mede .dcbox { left:96px; top:252px; width:1000px; height:500px; }
+  #mede .lado { left:1130px; top:262px; width:374px; display:flex; flex-direction:column; gap:12px; }
+  #mede .lado .btn { width:100%; }
+  #mede .lado p { margin:0; font:500 20px/1.4 var(--txt); color:var(--tinta2); }
+
+  /* armadilha */
+  #armadilha .dcbox { left:96px; top:252px; width:1000px; height:510px; }
+  #armadilha .lado { left:1130px; top:262px; width:374px; display:flex; flex-direction:column; gap:12px; }
+  #armadilha .lado .btn { width:100%; }
+  #armadilha .lado p { margin:0; font:500 20px/1.4 var(--txt); color:var(--tinta2); }
+  #armadilha .rodape { left:1130px; top:560px; width:374px; font-size:18px; }
+
+  /* timeout */
+  #timeout .dcbox { left:96px; top:252px; width:1000px; height:530px; }
+  #timeout .lado { left:1130px; top:262px; width:306px; padding:24px; gap:10px; }
+  #timeout .rodape { left:1130px; top:655px; width:374px; font-size:17px; }
+
+  /* tipos de carga */
+  #tipos svg.g { left:96px; top:255px; width:960px; height:470px; }
+  #tipos svg.g path.curva { fill:none; stroke:var(--acento2); stroke-width:6; stroke-linecap:round; stroke-linejoin:round; }
+  #tipos svg.g path.area { fill:rgba(10,138,148,.12); }
+  #tipos svg.g text { font:700 20px var(--mono); fill:var(--cinza); }
+  #tipos svg.g line.lim { stroke:var(--acento); stroke-width:3; stroke-dasharray:10 8; }
+  #tipos .botoes { left:1100px; top:262px; width:404px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #tipos .exp { left:1100px; top:420px; width:404px; font:500 22px/1.4 var(--txt); color:var(--tinta2); }
+  #tipos .exp b { color:var(--tinta); }
+
+  /* ruptura */
+  #ruptura .painel { left:96px; top:262px; width:900px; }
+  #ruptura .painel input[type=range] { width:100%; accent-color:var(--acento); height:30px; }
+  #ruptura .painel .rot { display:flex; justify-content:space-between; font:700 20px/1 var(--mono); color:var(--cinza); margin-top:4px; }
+  #ruptura .medidores { left:96px; top:360px; width:900px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  #ruptura .medidores .card { padding:22px; gap:6px; text-align:center; }
+  #ruptura .medidores .card b { font:400 64px/1 var(--tit); color:var(--verde); transition:color .3s; }
+  #ruptura .medidores .card b.ruim { color:var(--acento); } #ruptura .medidores .card b.meh { color:var(--laranja); }
+  #ruptura .medidores .card p { font-size:20px; }
+  #ruptura .servidor { left:1060px; top:262px; width:376px; height:400px; display:grid; place-items:center; }
+  #ruptura .servidor .caixa { width:220px; height:300px; border-radius:18px; background:var(--tinta); position:relative; transition:transform .2s; box-shadow:var(--sombra); }
+  #ruptura .servidor .caixa i { position:absolute; left:30px; right:30px; height:14px; border-radius:7px; background:#2e3a3b; }
+  #ruptura .servidor .caixa i::after { content:""; position:absolute; right:10px; top:3px; width:8px; height:8px; border-radius:50%; background:var(--verde); }
+  #ruptura .servidor.quente .caixa i::after { background:var(--laranja); }
+  #ruptura .servidor.caiu .caixa { animation:treme .3s infinite; } #ruptura .servidor.caiu .caixa i::after { background:var(--acento); }
+  #ruptura .servidor .fumaca { position:absolute; top:-30px; left:50%; font-size:60px; opacity:0; transition:opacity .3s; }
+  #ruptura .servidor.caiu .fumaca { opacity:1; }
+  #ruptura .rodape { left:96px; top:600px; width:900px; min-height:120px; }
+
+  /* ferramentas */
+  #ferramentas .grade3 { left:96px; top:265px; width:1408px; gap:22px; }
+  #ferramentas .card { padding:28px; gap:10px; }
+  #ferramentas .card h3 { font-size:40px; }
+  #ferramentas .aviso2 { left:96px; top:560px; width:1408px; padding:24px 30px; }
+
+  /* estresse devcode */
+  #estresse .dcbox { left:96px; top:252px; width:900px; height:500px; }
+  #estresse table { left:1030px; top:262px; width:474px; border-collapse:separate; border-spacing:0; background:#fff; box-shadow:var(--sombra); font:600 21px/1.2 var(--mono); }
+  #estresse th, #estresse td { padding:12px 16px; border-bottom:1px solid var(--linha); text-align:left; }
+  #estresse th { font:400 24px/1 var(--tit); text-transform:uppercase; background:var(--tinta); color:#fff; }
+  #estresse tr.ruim td { background:#fdeaea; color:var(--acento); }
+  #estresse .rodape { left:1030px; top:600px; width:474px; font-size:21px; }
+
+  /* recuperação */
+  #recuperacao .foto { left:96px; top:258px; width:560px; height:500px; }
+  #recuperacao .tipos { left:710px; top:258px; width:794px; display:flex; flex-direction:column; gap:12px; }
+  #recuperacao .tipo { display:grid; grid-template-columns:220px 1fr; gap:18px; align-items:center; padding:14px 22px; border-radius:14px; background:var(--branco); border:2px solid var(--linha); }
+  #recuperacao .tipo h3 { margin:0; font:400 30px/1 var(--tit); text-transform:uppercase; color:var(--acento2); }
+  #recuperacao .tipo p { margin:0; font:500 21px/1.35 var(--txt); color:var(--tinta2); }
+
+  /* rto rpo */
+  #rtorpo svg.g { left:96px; top:270px; width:1408px; height:260px; }
+  #rtorpo svg.g text { font:700 22px var(--mono); }
+  #rtorpo .grade2 { left:96px; top:550px; width:1408px; }
+  #rtorpo .card { padding:22px 26px; gap:8px; }
+  #rtorpo .card h3 { font-size:34px; }
+
+  /* recuperação devcode */
+  #recdc .dcbox { left:96px; top:250px; width:1000px; height:540px; }
+  #recdc .lado { left:1130px; top:262px; width:374px; display:flex; flex-direction:column; gap:12px; }
+  #recdc .lado .btn { width:100%; }
+  #recdc .lado p { margin:0; font:500 20px/1.4 var(--txt); color:var(--tinta2); }
+  #recdc .rodape { left:1130px; top:500px; width:374px; font-size:18px; }
+
+  /* resumo */
+  #resumo table { left:96px; top:262px; width:1408px; border-collapse:separate; border-spacing:0; background:var(--branco); box-shadow:var(--sombra); font:500 23px/1.3 var(--txt); }
+  #resumo th, #resumo td { padding:16px 18px; border-bottom:1px solid var(--linha); text-align:left; vertical-align:top; }
+  #resumo th { font:400 28px/1 var(--tit); text-transform:uppercase; background:var(--tinta); color:#fff; }
+  #resumo td:first-child { font:400 26px/1.1 var(--tit); text-transform:uppercase; color:var(--acento2); width:230px; }
+
+  /* pratica */
+  #pratica .lista { left:96px; top:265px; width:720px; }
+  #pratica .lista li { font-size:24px; padding:12px 0 12px 34px; }
+  #pratica .dcbox { left:860px; top:252px; width:644px; height:530px; }
+
+  #fim h1 { left:96px; top:240px; width:1300px; font-size:126px; }
+  #fim .prox { left:100px; top:730px; font:600 30px/1.3 var(--txt); color:var(--tinta2); }
+</style>
+</head>
+<body data-titulo="Teste de Software · Aula 05" data-tema="papel">
+<div id="stage">
+
+  <!-- 1 CAPA -->
+  <section class="slide liso" id="capa" data-nome="Capa" data-sem-hud>
+    <img class="bg zoom img-fallback" src="img/capa.png" alt="">
+    <div class="veu"></div>
+    <div class="olho en" style="--d:100">// TESTE DE SOFTWARE · AULA 05</div>
+    <h1 class="mega"><span class="en" style="--d:200" data-scr>PERFORMANCE,</span><span class="en" style="--d:300">ESTRESSE E</span><span class="en destaque" style="--d:420">RECUPERAÇÃO</span></h1>
+    <p class="sub en" style="--d:600">Funcionar não basta: tem que ser rápido, aguentar a multidão e voltar quando cair.</p>
+    <div class="term en term-cursor" style="--d:800">● Executar caso · ok · 3.012 ms</div>
+  </section>
+
+  <!-- 2 REVISAO -->
+  <section class="slide" id="revisao" data-nome="Revisão relâmpago">
+    <header class="cab"><span class="cod">// aula 04 em 60 segundos</span><h2 class="tit enx">Revisão relâmpago</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"A correção de um bug quebrou outra tela que funcionava. Isso é…","o":["Reteste","Regressão","Smoke","Teste beta"],"c":1,"e":"Regressão: algo que funcionava deixou de funcionar após uma mudança."},
+      {"p":"Para comparar o sistema antigo com o novo no DEV CODE, eu…","o":["Gravo tudo de novo","Troco só a URL base e rodo a mesma suíte","Uso o botão Pular","Apago o relatório"],"c":1,"e":"Mesmas entradas nos dois sistemas: só muda a URL base."},
+      {"p":"Um caso só passa se rodar depois do caso de login. Ele é…","o":["Independente","Dependente: pode virar instável","Um smoke test","Um teste de carga"],"c":1,"e":"Cada caso deve preparar o próprio cenário."}
+    ]'></div>
+  </section>
+
+  <!-- 3 GANCHO -->
+  <section class="slide impacto" id="gancho" data-nome="10h01">
+    <h1 class="mega"><span class="en">Ingressos às 10h.</span><br><span class="en destaque" style="--d:200">10h01: fora do ar.</span></h1>
+    <p class="sub en" style="--d:500">O site funcionava perfeitamente nos testes… com 3 pessoas. No dia, chegaram milhares ao mesmo tempo. 🎫</p>
+    <figure class="foto zoom" style="--d:300"><img src="img/fila.png" alt="" class="img-fallback"><span class="tag">todo mundo ao mesmo tempo</span></figure>
+  </section>
+
+  <!-- 4 TECNICAS -->
+  <section class="slide" id="tecnicas" data-nome="Três técnicas">
+    <header class="cab"><span class="cod">// 1.4.2 · 1.4.3 · 1.4.4</span><h2 class="tit enx">Três perguntas, três técnicas</h2></header>
+    <div class="grade3">
+      <div class="card canto pop" style="--d:100"><img class="foto2 img-fallback" src="img/cronometro.png" alt=""><h3>Performance</h3><p class="q">É rápido o suficiente?</p><p>Tempo de resposta com o uso <b>esperado</b>.</p></div>
+      <div class="card canto pop" style="--d:250"><img class="foto2 img-fallback" src="img/ponte.png" alt=""><h3>Estresse</h3><p class="q">Até onde aguenta?</p><p>Passa <b>do limite</b> para achar o ponto de ruptura.</p></div>
+      <div class="card canto pop" style="--d:400"><img class="foto2 img-fallback" src="img/recuperacao.png" alt=""><h3>Recuperação</h3><p class="q">Volta depois de cair?</p><p>Força uma falha e mede se e como o sistema <b>se recupera</b>.</p></div>
+    </div>
+    <p class="rodape" data-s="1">📐 Todas são <b>não funcionais</b> (ISO/IEC 25010): eficiência de desempenho e confiabilidade.</p>
+  </section>
+
+  <!-- 5 ESPERA -->
+  <section class="slide" id="espera" data-nome="Sinta a espera">
+    <header class="cab"><span class="cod">// interativo</span><h2 class="tit enx">Sinta a espera</h2></header>
+    <div class="botoes en" style="--d:200">
+      <button data-ms="100">0,1 s<small>parece instantâneo</small></button>
+      <button data-ms="1000">1 s<small>percebe, mas segue o raciocínio</small></button>
+      <button data-ms="3000">3 s<small>começa a incomodar</small></button>
+      <button data-ms="10000">10 s<small>perde a atenção</small></button>
+    </div>
+    <div class="palco en" style="--d:300" id="palcoEspera">Clique num tempo 👆</div>
+    <div class="lado card canto enr" style="--d:400"><div class="icw" data-ic="relogio"></div><h3>Por isso medimos</h3><p>Cada segundo a mais é usuário desistindo. “Rápido” precisa virar <b>número</b> no requisito.</p></div>
+    <div class="fonte en" style="--d:500">Limites de 0,1 s · 1 s · 10 s: Jakob Nielsen, “Response Times: The 3 Important Limits” (NN/g)</div>
+  </section>
+
+  <!-- 6 REQUISITO -->
+  <section class="slide" id="requisito" data-nome="Requisito mensurável">
+    <header class="cab"><span class="cod">// sem número não dá para testar</span><h2 class="tit enx">Requisito mensurável</h2></header>
+    <div class="grade2">
+      <div class="card canto ruim enx" style="--d:200"><div class="icw" data-ic="x"></div><h3>Não testável</h3><p class="frase">“O sistema deve ser rápido.”</p><p>Rápido para quem? Em que tela? Com quantos usuários?</p></div>
+      <div class="card canto bom enr" style="--d:350"><div class="icw" data-ic="ok"></div><h3>Testável</h3><p class="frase">“O cálculo da média deve responder em até 2 s em 95% das vezes, com 200 usuários ao mesmo tempo.”</p><p>Tem <b>tela</b>, <b>tempo</b>, <b>percentual</b> e <b>carga</b>.</p></div>
+    </div>
+    <p class="rodape" data-s="1">✅ Fórmula: <b>o quê</b> + <b>tempo máximo</b> + <b>em quantas das vezes</b> + <b>com quanta carga</b>.</p>
+  </section>
+
+  <!-- 7 P95 -->
+  <section class="slide" id="p95" data-nome="Média × p95">
+    <header class="cab"><span class="cod">// métricas</span><h2 class="tit enx">A média engana</h2></header>
+    <svg class="g" viewBox="0 0 960 500" id="graf95"></svg>
+    <div class="lado en" style="--d:300">
+      <button class="btn at" data-v="media">Mostrar a média</button>
+      <button class="btn" data-v="p95">Mostrar o p95</button>
+      <button class="btn" data-v="ordenar">Ordenar os tempos</button>
+      <p id="txt95">20 cliques em “Calcular”. Quase todos rápidos… mas olhe os 2 da ponta.</p>
+    </div>
+  </section>
+
+  <!-- 8 DEV CODE MEDE -->
+  <section class="slide" id="mede" data-nome="O DEV CODE mede o tempo">
+    <header class="cab"><span class="cod">// versão lento</span><h2 class="tit enx">O DEV CODE mostra o tempo</h2></header>
+    <div class="dcbox en" style="--d:200" id="dcMede"></div>
+    <div class="lado en" style="--d:300">
+      <button class="btn at" data-u="v1">URL base: v1</button>
+      <button class="btn" data-u="lento">URL base: lento</button>
+      <button class="btn run" id="medeRodar">▶ Executar caso</button>
+      <p id="medeTxt">Cada etapa mostra <b>ok · N ms</b>. O relatório mostra a duração de cada caso.</p>
+    </div>
+  </section>
+
+  <!-- 9 ARMADILHA -->
+  <section class="slide" id="armadilha" data-nome="A armadilha do texto">
+    <header class="cab"><span class="cod">// pegadinha real</span><h2 class="tit enx">“Verificar texto” não espera</h2></header>
+    <div class="dcbox en" style="--d:200" id="dcArm"></div>
+    <div class="lado en" style="--d:300">
+      <button class="btn at" data-a="errado">Sem esperar</button>
+      <button class="btn" data-a="certo">Com “Aguardar elemento”</button>
+      <button class="btn run" id="armRodar">▶ Executar caso</button>
+      <p id="armTxt">Na versão <b>lento</b>, o cálculo leva 3 s.</p>
+    </div>
+    <p class="rodape" data-s="1">💡 O DEV CODE espera o elemento <b>aparecer</b> (até 10 s) e lê o texto <b>uma vez</b>. Se a página ainda diz “Calculando…”, falha. Aguarde o elemento que só aparece no fim.</p>
+  </section>
+
+  <!-- 10 TIMEOUT -->
+  <section class="slide" id="timeout" data-nome="Limite de 10 s">
+    <header class="cab"><span class="cod">// versão muitolento</span><h2 class="tit enx">Passou de 10 s? Falhou.</h2></header>
+    <div class="dcbox en" style="--d:200" id="dcTime"></div>
+    <div class="lado card canto enr" style="--d:300"><h3>⏱ Timeout</h3><p>Cada etapa espera no máximo <b>10 segundos</b>.</p><button class="btn run" id="timeRodar" style="margin-top:8px">▶ Executar</button><p id="timeTxt" style="font-size:19px;color:var(--acento)"></p></div>
+    <p class="rodape" data-s="1">⚠️ Não “resolva” com <b>Pausar 15000</b>: isso esconde o problema. Se o requisito é 2 s, 12 s é um defeito de performance — registre!</p>
+  </section>
+
+  <!-- 11 QUIZ 1 -->
+  <section class="slide" id="quiz1" data-nome="Quiz 1">
+    <header class="cab"><span class="cod">// quiz 1</span><h2 class="tit enx">Valendo ponto!</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"Qual requisito de performance é testável?","o":["“O site deve ser leve”","“A busca responde em até 1 s em 95% das vezes com 100 usuários”","“O sistema não pode travar”","“Tem que ser rápido no celular”"],"c":1,"e":"Tem o quê, tempo, percentual e carga."},
+      {"p":"19 respostas em 0,3 s e 1 em 9 s. Qual número mostra melhor o problema?","o":["A média","O menor tempo","O p95 ou o tempo máximo","A quantidade de testes"],"c":2,"e":"A média dilui o caso lento. Percentis mostram a cauda."},
+      {"p":"Na versão lento, “Verificar texto id=resultado” falhou com “Calculando…”. A solução é…","o":["Pausar 10000","Aguardar elemento id=situacao antes de verificar","Apagar a etapa","Trocar o Edge"],"c":1,"e":"Espere o elemento que só aparece quando o cálculo termina."},
+      {"p":"Uma etapa do DEV CODE fica esperando mais de 10 s. O que acontece?","o":["Espera para sempre","Falha: o locator não ficou pronto em até 10 segundos","Passa automaticamente","O DEV CODE fecha"],"c":1,"e":"O limite de cada etapa é 10 s."}
+    ]'></div>
+  </section>
+
+  <!-- 12 IMPACTO -->
+  <section class="slide impacto" id="impacto2" data-nome="5.000 ao mesmo tempo">
+    <h1 class="mega"><span class="en">E se 5.000 alunos</span><br><span class="en destaque" style="--d:200">abrirem o boletim juntos?</span></h1>
+    <p class="sub en" style="--d:500">Um teste com 1 navegador mede a experiência de 1 pessoa. Para a multidão, precisamos de outro tipo de teste. 👥</p>
+  </section>
+
+  <!-- 13 TIPOS -->
+  <section class="slide" id="tipos" data-nome="Tipos de teste de carga">
+    <header class="cab"><span class="cod">// interativo · usuários ao longo do tempo</span><h2 class="tit enx">Carga, estresse, pico, resistência</h2></header>
+    <svg class="g" viewBox="0 0 960 470" id="grafTipos">
+      <line x1="60" y1="420" x2="940" y2="420" stroke="#9a9a90" stroke-width="3"/><line x1="60" y1="20" x2="60" y2="420" stroke="#9a9a90" stroke-width="3"/>
+      <text x="70" y="455">tempo →</text><text x="-250" y="40" transform="rotate(-90)">usuários →</text>
+      <line class="lim" x1="60" y1="170" x2="940" y2="170"/><text x="800" y="160" style="fill:#D7141D">uso esperado</text>
+      <path class="area" id="areaTipo" d=""/><path class="curva" id="curvaTipo" d=""/>
+    </svg>
+    <div class="botoes en" style="--d:200">
+      <button class="btn at" data-t="carga">Carga</button><button class="btn" data-t="estresse">Estresse</button>
+      <button class="btn" data-t="pico">Pico</button><button class="btn" data-t="resistencia">Resistência</button>
+    </div>
+    <p class="exp" id="expTipo"></p>
+  </section>
+
+  <!-- 14 RUPTURA -->
+  <section class="slide" id="ruptura" data-nome="Ponto de ruptura">
+    <header class="cab"><span class="cod">// simulação de estresse</span><h2 class="tit enx">Ache o ponto de ruptura</h2></header>
+    <div class="painel en" style="--d:200"><input type="range" id="usuarios" min="0" max="100" value="5"><div class="rot"><span>0</span><span id="rotUsu">500 usuários simultâneos</span><span>10.000</span></div></div>
+    <div class="medidores en" style="--d:300">
+      <div class="card canto"><b id="mTempo">0,4 s</b><p>tempo de resposta (p95)</p></div>
+      <div class="card canto"><b id="mErros">0%</b><p>requisições com erro</p></div>
+      <div class="card canto"><b id="mVazao">250</b><p>pedidos por segundo</p></div>
+    </div>
+    <div class="servidor" id="servidor"><div class="caixa"><i style="top:40px"></i><i style="top:80px"></i><i style="top:120px"></i><i style="top:160px"></i><i style="top:200px"></i><span class="fumaca">💨</span></div></div>
+    <p class="rodape" id="txtRuptura">Arraste e aumente os usuários. Onde o sistema deixa de cumprir o requisito? Onde ele quebra?</p>
+  </section>
+
+  <!-- 15 FERRAMENTAS -->
+  <section class="slide" id="ferramentas" data-nome="Ferramentas de carga">
+    <header class="cab"><span class="cod">// mercado</span><h2 class="tit enx">Ferramentas de carga</h2></header>
+    <div class="grade3">
+      <div class="card canto pop" style="--d:100"><div class="icw" data-ic="terminal"></div><h3>k6</h3><p>Usuários virtuais descritos em script. Muito usado em integração contínua.</p></div>
+      <div class="card canto pop" style="--d:250"><div class="icw" data-ic="quadro"></div><h3>JMeter</h3><p>O veterano da Apache, com interface gráfica e muitos protocolos.</p></div>
+      <div class="card canto pop" style="--d:400"><div class="icw" data-ic="pessoas"></div><h3>Locust</h3><p>Simula multidões a partir de vários computadores.</p></div>
+    </div>
+    <div class="aviso2 card canto" data-s="1"><h3>E o DEV CODE?</h3><p>Ele abre <b>um navegador</b> e mede a experiência de <b>um usuário</b>: ótimo para performance de tela, timeout e recuperação. Carga de verdade (milhares de usuários) precisa dessas ferramentas — é o próximo passo da profissão.</p></div>
+  </section>
+
+  <!-- 16 ESTRESSE NO DEV CODE -->
+  <section class="slide" id="estresse" data-nome="Estresse no Escola Nota10">
+    <header class="cab"><span class="cod">// versão sobrecarga</span><h2 class="tit enx">Estresse no Escola Nota10</h2></header>
+    <div class="dcbox compacto en" style="--d:200" id="dcEst"></div>
+    <table class="en" style="--d:300"><thead><tr><th>Alunos</th><th>Salvar</th></tr></thead><tbody>
+      <tr><td>0</td><td>≈ 0,2 s</td></tr><tr><td>10</td><td>≈ 1,4 s</td></tr><tr><td>20</td><td>≈ 2,6 s</td></tr><tr><td>30</td><td>≈ 3,8 s</td></tr><tr class="ruim"><td>40</td><td>Erro 503</td></tr>
+    </tbody></table>
+    <p class="rodape" data-s="1">📈 Cada aluno deixa o salvar mais lento. Com 40, o servidor recusa. Esse é o <b>ponto de ruptura</b> — e o “a partir de 20 passa de 2 s” é o limite do requisito.</p>
+  </section>
+
+  <!-- 17 QUIZ 2 -->
+  <section class="slide" id="quiz2" data-nome="Quiz 2">
+    <header class="cab"><span class="cod">// quiz 2</span><h2 class="tit enx">Qual teste é esse?</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"Aumentar os usuários até o sistema quebrar, para descobrir o limite, é o teste de…","o":["Carga","Estresse","Recuperação","Aceitação"],"c":1,"e":"Estresse passa do limite de propósito."},
+      {"p":"Simular 2 horas seguidas de uso normal para ver se a memória vai enchendo é o teste de…","o":["Pico","Resistência (soak)","Smoke","Unitário"],"c":1,"e":"Resistência mantém a carga por muito tempo."},
+      {"p":"Às 10h, os usuários saltam de 100 para 5.000 em 1 minuto. Isso testa…","o":["Pico (spike)","Regressão","Usabilidade","Integração"],"c":0,"e":"Pico: subida brusca e repentina."},
+      {"p":"Por que o DEV CODE sozinho não faz teste de carga com 5.000 usuários?","o":["Porque é lento","Porque controla um navegador, simulando 1 usuário","Porque não tem relatório","Porque só testa login"],"c":1,"e":"Carga exige ferramentas como k6, JMeter ou Locust."}
+    ]'></div>
+  </section>
+
+  <!-- 18 RECUPERACAO -->
+  <section class="slide" id="recuperacao" data-nome="Teste de recuperação">
+    <header class="cab"><span class="cod">// 1.4.4 · recuperação</span><h2 class="tit enx">Teste de recuperação</h2></header>
+    <figure class="foto zoom" style="--d:200"><img src="img/recuperacao.png" alt="" class="img-fallback"><span class="tag">cair faz parte. voltar, também.</span></figure>
+    <div class="tipos">
+      <div class="tipo" data-s="1"><h3>Queda</h3><p>O servidor cai: o sistema avisa o usuário e volta sozinho?</p></div>
+      <div class="tipo" data-s="2"><h3>Rede</h3><p>A conexão falha no meio: dá para tentar de novo sem perder nada?</p></div>
+      <div class="tipo" data-s="3"><h3>Dados</h3><p>Depois de voltar, os dados continuam lá, completos e certos?</p></div>
+      <div class="tipo" data-s="4"><h3>Backup</h3><p>Restaurar a cópia de segurança funciona de verdade?</p></div>
+      <div class="tipo" data-s="5"><h3>Caos</h3><p>Derrubar peças de propósito em produção (ex.: Chaos Monkey, Netflix).</p></div>
+    </div>
+  </section>
+
+  <!-- 19 RTO RPO -->
+  <section class="slide" id="rtorpo" data-nome="RTO e RPO">
+    <header class="cab"><span class="cod">// números da recuperação</span><h2 class="tit enx">RTO e RPO</h2></header>
+    <svg class="g en" style="--d:200" viewBox="0 0 1408 260">
+      <line x1="40" y1="130" x2="1370" y2="130" stroke="#1a1a1a" stroke-width="5"/>
+      <circle cx="300" cy="130" r="16" fill="#0A8A94"/><text x="300" y="80" text-anchor="middle" fill="#0A8A94">último backup</text>
+      <circle cx="700" cy="130" r="20" fill="#D7141D"/><text x="700" y="80" text-anchor="middle" fill="#D7141D">💥 falha</text>
+      <circle cx="1150" cy="130" r="16" fill="#1f9d55"/><text x="1150" y="80" text-anchor="middle" fill="#1f9d55">sistema de volta</text>
+      <g data-s="1"><line x1="300" y1="190" x2="700" y2="190" stroke="#0A8A94" stroke-width="10"/><text x="500" y="235" text-anchor="middle" fill="#0A8A94">RPO · dados perdidos</text></g>
+      <g data-s="2"><line x1="700" y1="190" x2="1150" y2="190" stroke="#1f9d55" stroke-width="10"/><text x="925" y="235" text-anchor="middle" fill="#1f9d55">RTO · tempo parado</text></g>
+    </svg>
+    <div class="grade2">
+      <div class="card canto" data-s="1"><h3>RPO · ponto de recuperação</h3><p>Quanto de dados posso perder? Ex.: “no máximo 1 hora de notas lançadas”.</p></div>
+      <div class="card canto" data-s="2"><h3>RTO · tempo de recuperação</h3><p>Quanto tempo posso ficar fora do ar? Ex.: “voltar em até 15 minutos”.</p></div>
+    </div>
+  </section>
+
+  <!-- 20 RECUPERACAO NO DEV CODE -->
+  <section class="slide" id="recdc" data-nome="Recuperação no DEV CODE">
+    <header class="cab"><span class="cod">// versão instavel</span><h2 class="tit enx">Recuperação no DEV CODE</h2></header>
+    <div class="dcbox en" style="--d:200" id="dcRec"></div>
+    <div class="lado en" style="--d:300">
+      <button class="btn run" id="recRodar">▶ Executar caso</button>
+      <p id="recTxt">O botão <b>Simular queda</b> derruba o servidor por 5 s. O caso confere o aviso, espera a volta e verifica se nenhum aluno sumiu.</p>
+    </div>
+    <p class="rodape" data-s="1">🔑 <b>Aguardar elemento</b> com <code>text=Conexão restabelecida</code> espera a volta (até 10 s). Na versão instavel, o 3º salvamento falha de propósito: tente de novo e confira que nada foi duplicado.</p>
+  </section>
+
+  <!-- 21 RESUMO -->
+  <section class="slide" id="resumo" data-nome="Resumo">
+    <header class="cab"><span class="cod">// resumo</span><h2 class="tit enx">As três técnicas</h2></header>
+    <table>
+      <thead><tr><th>Técnica</th><th>Pergunta</th><th>Mede</th><th>No DEV CODE</th></tr></thead>
+      <tbody>
+        <tr data-s="1"><td>Performance</td><td>É rápido o suficiente?</td><td>Tempo de resposta, p95</td><td>ms de cada etapa · timeout de 10 s</td></tr>
+        <tr data-s="2"><td>Estresse</td><td>Até onde aguenta?</td><td>Ponto de ruptura, erros</td><td>Versão sobrecarga · volume de dados</td></tr>
+        <tr data-s="3"><td>Recuperação</td><td>Volta depois de cair?</td><td>RTO, RPO, dados íntegros</td><td>Versão instavel · Aguardar elemento</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 22 QUIZ FINAL -->
+  <section class="slide" id="quizfinal" data-nome="Quiz final">
+    <header class="cab"><span class="cod">// quiz final</span><h2 class="tit enx">Desafio final</h2></header>
+    <span class="badge-quiz pop">FINAL</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"“Podemos perder no máximo 1 hora de dados” define o…","o":["RTO","RPO","p95","Timeout"],"c":1,"e":"RPO: quanto de dados pode ser perdido."},
+      {"p":"“O sistema deve voltar em até 15 minutos” define o…","o":["RTO","RPO","SLA de estresse","Smoke"],"c":0,"e":"RTO: tempo máximo fora do ar."},
+      {"p":"No DEV CODE, como esperar o sistema voltar depois da queda?","o":["Pausar 60000","Aguardar elemento text=Conexão restabelecida","Clicar várias vezes","Fechar o Edge"],"c":1,"e":"Aguardar elemento espera até 10 s pelo elemento visível."},
+      {"p":"O salvar leva 3,8 s com 30 alunos e o requisito é 2 s. Você…","o":["Ignora: funcionou","Registra um defeito de performance com os números","Aumenta a pausa","Muda o requisito sozinho"],"c":1,"e":"Funcionar lento também é defeito, quando há requisito."},
+      {"p":"Teste de estresse, performance e recuperação são requisitos…","o":["Funcionais","Não funcionais","De aceitação apenas","Unitários"],"c":1,"e":"Eles medem COMO o sistema se comporta."}
+    ]'></div>
+  </section>
+
+  <!-- 23 PRATICA -->
+  <section class="slide" id="pratica" data-nome="Mão na massa">
+    <header class="cab"><span class="cod">// prática · 90 min · DEV CODE</span><h2 class="tit enx">Mão na massa: cronômetro na mão</h2></header>
+    <ul class="lista">
+      <li data-s="1">Escrevam <b>3 requisitos mensuráveis</b> de tempo para o Escola Nota10</li>
+      <li data-s="2">Suíte <b>Performance</b>: rodem na <b>v1</b> e na <b>lento</b>; anotem os ms</li>
+      <li data-s="3">Corrijam os casos que falham por “Calculando…” com <b>Aguardar elemento</b></li>
+      <li data-s="4"><b>sobrecarga</b>: usem “Gerar 10 alunos” até achar o ponto de ruptura</li>
+      <li data-s="5"><b>instavel</b>: caso de recuperação (queda + dados íntegros) 🛟</li>
+    </ul>
+    <div class="dcbox compacto en" style="--d:300" id="dcPratica"></div>
+  </section>
+
+  <!-- 24 FIM -->
+  <section class="slide" id="fim" data-nome="Fim" data-sem-hud>
+    <h1 class="mega"><span class="en">Lento também</span><br><span class="en destaque" style="--d:200" data-digita="é quebrado." data-atraso="600"></span></h1>
+    <p class="prox en" style="--d:900">Próxima aula → Técnicas: <b>teste de segurança</b></p>
+  </section>
+
+</div>
+<script src="deck/deck.js?v=2"></script>
+<script src="deck/devcode.js"></script>
+<script>
+  function confete(n = 60) {
+    const cores = ["#D7141D", "#0A8A94", "#1a1a1a", "#C26A00"];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("i");
+      c.className = "confete";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = cores[i % cores.length];
+      c.style.animationDelay = Math.random() * .5 + "s";
+      c.style.animationDuration = 1.2 + Math.random() * 1.2 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3000);
+    }
+  }
+  const pare = e => e.stopPropagation();
+  const SITE = "https://lais666.github.io/tsf-site-pratica";
+
+  /* Quiz genérico */
+  document.querySelectorAll("[data-quiz]").forEach(box => {
+    const qs = JSON.parse(box.dataset.quiz);
+    let i = 0, pts = 0;
+    function render() {
+      if (i >= qs.length) {
+        box.innerHTML = `<div class="pergunta">Placar: ${pts}/${qs.length} ${pts === qs.length ? "🏆 Perfeito!" : pts >= qs.length / 2 ? "👏 Mandou bem!" : "📚 Bora revisar!"}</div>
+          <div class="nav"><span>Fim do quiz</span><button class="on" data-reini>↺ Refazer</button></div>`;
+        box.querySelector("[data-reini]").onclick = () => { i = 0; pts = 0; render(); };
+        if (pts === qs.length) confete(90);
+        return;
+      }
+      const q = qs[i];
+      box.innerHTML = `<div class="pergunta">${q.p}</div>
+        <div class="ops">${q.o.map((o, k) => `<button data-k="${k}"><b>${"ABCD"[k]}</b>${o}</button>`).join("")}</div>
+        <div class="explica"></div>
+        <div class="nav"><span>Pergunta ${i + 1} de ${qs.length} · ${pts} ponto(s)</span><button data-prox>Próxima →</button></div>`;
+      const bts = box.querySelectorAll(".ops button");
+      bts.forEach(b => b.onclick = () => {
+        const k = +b.dataset.k;
+        bts.forEach(x => x.disabled = true);
+        bts[q.c].classList.add("certa");
+        if (k === q.c) { pts++; confete(30); } else b.classList.add("errada");
+        const ex = box.querySelector(".explica");
+        ex.innerHTML = (k === q.c ? "✅ <b>Isso!</b> " : "❌ <b>Quase.</b> ") + q.e;
+        ex.classList.add("on");
+        box.querySelector(".nav span").textContent = `Pergunta ${i + 1} de ${qs.length} · ${pts} ponto(s)`;
+        box.querySelector("[data-prox]").classList.add("on");
+      });
+      box.querySelector("[data-prox]").onclick = () => { i++; render(); };
+    }
+    render();
+  });
+
+  /* Sinta a espera */
+  let tEspera;
+  document.querySelectorAll("#espera [data-ms]").forEach(b => b.onclick = e => {
+    pare(e); clearTimeout(tEspera);
+    const ms = +b.dataset.ms, palco = document.getElementById("palcoEspera");
+    palco.innerHTML = '<div><div class="spin"></div>Calculando a média…</div>';
+    const t0 = performance.now();
+    tEspera = setTimeout(() => { palco.innerHTML = `<div>✅ Média: 6,0 · Aprovado<br><small style="font-size:22px;color:#6b6b66">${Math.round(performance.now() - t0).toLocaleString("pt-BR")} ms</small></div>`; }, ms);
+  });
+
+  /* Média × p95 */
+  const TEMPOS = [320, 280, 350, 300, 410, 290, 330, 9100, 310, 360, 300, 270, 340, 380, 6200, 300, 330, 290, 350, 310];
+  const g95 = document.getElementById("graf95"), H = 420, MAXT = 10000, X0 = 70, LARG = 42;
+  const yDe = t => 450 - (t / MAXT) * H;
+  g95.innerHTML = `<line x1="60" y1="450" x2="950" y2="450" stroke="#9a9a90" stroke-width="3"/><text x="0" y="${yDe(2000) + 6}" fill="#6b6b66">2 s</text><text x="0" y="${yDe(10000) + 6}" fill="#6b6b66">10 s</text>` +
+    TEMPOS.map((t, i) => `<rect class="b${t > 2000 ? " lenta" : ""}" data-t="${t}" x="${X0 + i * LARG}" y="${yDe(t)}" width="${LARG - 8}" height="${(t / MAXT) * H}" rx="4"/>`).join("") +
+    `<line class="ref" id="linhaRef" x1="60" x2="950" y1="0" y2="0" style="opacity:0"/><text id="txtRef" x="700" y="0" style="opacity:0"></text>`;
+  const media = TEMPOS.reduce((a, b) => a + b, 0) / TEMPOS.length;
+  const ord = [...TEMPOS].sort((a, b) => a - b), p95 = ord[Math.ceil(0.95 * ord.length) - 1];
+  function ref(valor, cor, rot) {
+    const l = document.getElementById("linhaRef"), t = document.getElementById("txtRef");
+    l.setAttribute("y1", yDe(valor)); l.setAttribute("y2", yDe(valor)); l.setAttribute("stroke", cor); l.style.opacity = 1;
+    t.setAttribute("y", yDe(valor) - 12); t.setAttribute("fill", cor); t.textContent = rot; t.style.opacity = 1;
+  }
+  document.querySelectorAll("#p95 [data-v]").forEach(b => b.onclick = e => {
+    pare(e); document.querySelectorAll("#p95 [data-v]").forEach(x => x.classList.toggle("at", x === b));
+    const v = b.dataset.v, txt = document.getElementById("txt95");
+    if (v === "media") { ref(media, "#0A8A94", `média ${(media / 1000).toFixed(2).replace(".", ",")} s`); txt.innerHTML = `A média dá <b>${(media / 1000).toFixed(2).replace(".", ",")} s</b>: parece ótimo, abaixo dos 2 s… mas 2 pessoas esperaram 6 e 9 segundos.`; }
+    if (v === "p95") { ref(p95, "#D7141D", `p95 ${(p95 / 1000).toFixed(1).replace(".", ",")} s`); txt.innerHTML = `<b>p95 = ${(p95 / 1000).toFixed(1).replace(".", ",")} s</b>: 95% das respostas foram até esse tempo. Aí aparece o problema que a média escondia.`; }
+    if (v === "ordenar") {
+      const rs = [...g95.querySelectorAll("rect.b")].sort((a, b) => a.dataset.t - b.dataset.t);
+      rs.forEach((r, i) => r.setAttribute("x", X0 + i * LARG));
+      txt.innerHTML = "Em ordem: o p95 é o valor abaixo do qual ficam 95% das medições. Com 20 medições, é a 19ª.";
+    }
+  });
+  ref(media, "#0A8A94", `média ${(media / 1000).toFixed(2).replace(".", ",")} s`);
+
+  /* O DEV CODE mede o tempo */
+  const CASO_TEMPO = [["Abrir página", "componente-media.html", ""], ["Digitar", "id=n1", "6"], ["Digitar", "id=n2", "6"], ["Digitar", "id=n3", "6"], ["Clicar", "id=calcular", ""], ["Aguardar elemento", "id=situacao", ""], ["Verificar texto", "id=situacao", "Aprovado"]];
+  const dcMede = document.getElementById("dcMede");
+  let medeU = "v1";
+  DC.montar(dcMede, { url: SITE + "/v1/", suites: [{ nome: "Performance", casos: ["Média responde rápido", "Salvar responde rápido"] }], caso: "Média responde rápido", etapas: CASO_TEMPO });
+  document.querySelectorAll("#mede [data-u]").forEach(b => b.onclick = e => {
+    pare(e); medeU = b.dataset.u; document.querySelectorAll("#mede [data-u]").forEach(x => x.classList.toggle("at", x === b));
+    DC.limpar(dcMede); DC.url(dcMede, SITE + "/" + medeU + "/");
+  });
+  document.getElementById("medeRodar").onclick = e => {
+    pare(e);
+    const ms = medeU === "v1" ? [612, 41, 38, 36, 29, 12, 9] : [3104, 44, 40, 37, 31, 3018, 11];
+    DC.executar(dcMede, ms.map((m, i) => ({ ok: true, ms: m, lento: m > 2000 }))).then(() => {
+      document.getElementById("medeTxt").innerHTML = medeU === "v1"
+        ? "🟢 Na v1, o cálculo aparece em <b>12 ms</b>."
+        : "🟠 Passou… mas o <b>Aguardar elemento levou 3.018 ms</b> e a página, 3.104 ms. Se o requisito é 2 s, isso é um defeito de performance.";
+    });
+  };
+
+  /* Armadilha do Verificar texto */
+  const dcArm = document.getElementById("dcArm");
+  let armModo = "errado";
+  const ARM = {
+    errado: [["Abrir página", "componente-media.html", ""], ["Digitar", "id=n1", "6"], ["Digitar", "id=n2", "6"], ["Digitar", "id=n3", "6"], ["Clicar", "id=calcular", ""], ["Verificar texto", "id=resultado", "Média: 6,0"]],
+    certo: [["Abrir página", "componente-media.html", ""], ["Digitar", "id=n1", "6"], ["Digitar", "id=n2", "6"], ["Digitar", "id=n3", "6"], ["Clicar", "id=calcular", ""], ["Aguardar elemento", "id=situacao", ""], ["Verificar texto", "id=resultado", "Média: 6,0"]]
+  };
+  const montaArm = () => DC.montar(dcArm, { url: SITE + "/lento/", lateral: false, caso: "Média 6 · versão lento", etapas: ARM[armModo] });
+  montaArm();
+  document.querySelectorAll("#armadilha [data-a]").forEach(b => b.onclick = e => {
+    pare(e); armModo = b.dataset.a; document.querySelectorAll("#armadilha [data-a]").forEach(x => x.classList.toggle("at", x === b)); montaArm();
+  });
+  document.getElementById("armRodar").onclick = e => {
+    pare(e);
+    const ok = { ok: true };
+    const r = armModo === "errado"
+      ? [ok, ok, ok, ok, ok, { ok: false, erro: 'Texto diferente. Esperado: "Média: 6,0"; encontrado: "Calculando…".' }]
+      : [ok, ok, ok, ok, ok, { ok: true, ms: 3018, lento: true }, ok];
+    DC.executar(dcArm, r).then(f => {
+      document.getElementById("armTxt").innerHTML = f ? "🔴 O DEV CODE leu o texto <b>enquanto ainda calculava</b>." : "🟢 Esperou a situação aparecer (3 s) e só então leu o resultado.";
+      if (!f) confete(40);
+    });
+  };
+
+  /* Timeout */
+  const dcTime = document.getElementById("dcTime");
+  DC.montar(dcTime, { url: SITE + "/muitolento/", lateral: false, caso: "Média 6 · versão muitolento", etapas: [["Abrir página", "componente-media.html", ""], ["Digitar", "id=n1", "6"], ["Digitar", "id=n2", "6"], ["Digitar", "id=n3", "6"], ["Clicar", "id=calcular", ""], ["Aguardar elemento", "id=situacao", ""]] });
+  document.getElementById("timeRodar").onclick = e => {
+    pare(e);
+    DC.executar(dcTime, [{ ok: true, ms: 640 }, { ok: false, ms: 10004, lento: true, erro: "O locator não ficou pronto em até 10 segundos. Detalhe técnico: Timeout 10000ms exceeded." }, { ok: true, ms: 1987, lento: true }, { ok: true, ms: 35 }, { ok: true, ms: 30 }, { ok: false, ms: 10003, lento: true, erro: "O locator não ficou pronto em até 10 segundos. Detalhe técnico: Timeout 10000ms exceeded." }], { passo: 420 }).then(() => document.getElementById("timeTxt").innerHTML = "A página leva 12 s para mostrar os campos: o 1º Digitar estourou os 10 s. O cálculo também leva 12 s.");
+  };
+
+  /* Tipos de carga */
+  const TIPOS = {
+    carga: { d: "M60 420 L200 170 L860 170 L940 420", t: "<b>Carga:</b> sobe até o uso <b>esperado</b> e mantém. Pergunta: com o movimento normal, cumpre o requisito?" },
+    estresse: { d: "M60 420 L200 300 L340 220 L480 150 L620 90 L760 40 L800 30", t: "<b>Estresse:</b> não para no esperado — sobe até <b>quebrar</b>. Pergunta: qual o limite e como ele falha?" },
+    pico: { d: "M60 400 L380 400 L420 40 L520 40 L560 400 L940 400", t: "<b>Pico (spike):</b> salto <b>repentino</b>, como a abertura de vendas às 10h. Aguenta e volta ao normal?" },
+    resistencia: { d: "M60 420 L140 190 L940 190", t: "<b>Resistência (soak):</b> carga normal por <b>horas</b>. Pega vazamento de memória e lentidão que aparece com o tempo." }
+  };
+  function tipo(k) {
+    const c = document.getElementById("curvaTipo"), a = document.getElementById("areaTipo");
+    const nums = TIPOS[k].d.match(/[\d.]+/g); c.setAttribute("d", TIPOS[k].d); a.setAttribute("d", TIPOS[k].d + " L" + nums[nums.length - 2] + " 420 Z");
+    const len = c.getTotalLength(); c.style.transition = "none"; c.style.strokeDasharray = len; c.style.strokeDashoffset = len;
+    requestAnimationFrame(() => { c.style.transition = "stroke-dashoffset 1.2s ease"; c.style.strokeDashoffset = 0; });
+    document.getElementById("expTipo").innerHTML = TIPOS[k].t;
+  }
+  document.querySelectorAll("#tipos [data-t]").forEach(b => b.onclick = e => { pare(e); document.querySelectorAll("#tipos [data-t]").forEach(x => x.classList.toggle("at", x === b)); tipo(b.dataset.t); });
+  Deck.on("tipos", { entra() { tipo(document.querySelector("#tipos .btn.at").dataset.t); } });
+
+  /* Ponto de ruptura */
+  function ruptura() {
+    const v = +document.getElementById("usuarios").value, u = Math.round(v * 100);
+    const t = v < 40 ? 0.4 + v * 0.01 : v < 75 ? 0.8 + (v - 40) * 0.09 : 4 + (v - 75) * 0.6;
+    const err = v < 70 ? 0 : v < 80 ? (v - 70) * 2 : Math.min(100, 20 + (v - 80) * 4);
+    const vaz = Math.round(v < 75 ? u / 2 : Math.max(0, 3750 * (1 - (v - 75) / 30)));
+    document.getElementById("rotUsu").textContent = u.toLocaleString("pt-BR") + " usuários simultâneos";
+    const mt = document.getElementById("mTempo"), me = document.getElementById("mErros"), mv = document.getElementById("mVazao");
+    mt.textContent = t.toFixed(1).replace(".", ",") + " s"; mt.className = t > 4 ? "ruim" : t > 2 ? "meh" : "";
+    me.textContent = Math.round(err) + "%"; me.className = err > 10 ? "ruim" : err > 0 ? "meh" : "";
+    mv.textContent = vaz.toLocaleString("pt-BR"); mv.className = v > 80 ? "ruim" : "";
+    const sv = document.getElementById("servidor"); sv.classList.toggle("quente", t > 2 && err < 20); sv.classList.toggle("caiu", err >= 20);
+    document.getElementById("txtRuptura").innerHTML = t <= 2 ? "✅ Dentro do requisito (até 2 s). Continue aumentando…" :
+      err === 0 ? "🟠 Passou de 2 s: <b>limite do requisito</b>. O sistema ainda funciona, mas está lento." :
+      err < 20 ? "🔶 Começam os <b>erros</b>. O sistema está no limite." :
+      "💥 <b>Ponto de ruptura!</b> Erros disparam e a vazão despenca. Pergunta do teste de estresse: ele volta quando a carga baixar?";
+  }
+  document.getElementById("usuarios").addEventListener("input", ruptura);
+  ["pointerdown", "mousedown", "keydown", "click"].forEach(ev => document.getElementById("usuarios").addEventListener(ev, pare));
+  ruptura();
+
+  /* Estresse no DEV CODE */
+  DC.montar(document.getElementById("dcEst"), { url: SITE + "/sobrecarga/", suites: [{ nome: "Estresse", casos: ["Salvar com 30 alunos", "Ruptura com 40"] }], caso: "Ruptura com 40", etapas: [["⋯ etapas 1 a 3", "login (usuário, senha, Entrar)", ""], ["Clicar", "id=gerar10", ""], ["Clicar", "id=gerar10", ""], ["Clicar", "id=gerar10", ""], ["Clicar", "id=gerar10", ""], ["Digitar", "id=nome", "Ana"], ["Clicar", "id=salvar", ""], ["Verificar se contém texto", "id=msg", "503"]] });
+
+  /* Recuperação no DEV CODE */
+  const REC = [["Digitar", "id=usuario", "professor"], ["Digitar", "id=senha", "nota10"], ["Clicar", "id=entrar", ""], ["Verificar quantidade", "css=#lista .aluno", "0"], ["Clicar", "id=queda", ""], ["Verificar texto", "id=conexao", "Servidor fora do ar. Reconectando…"], ["Aguardar elemento", "text=Conexão restabelecida", ""], ["Verificar quantidade", "css=#lista .aluno", "0"]];
+  const dcRec = document.getElementById("dcRec");
+  DC.montar(dcRec, { url: SITE + "/instavel/", suites: [{ nome: "Recuperação", casos: ["Volta após a queda", "Tenta de novo após erro"] }], caso: "Volta após a queda", etapas: REC });
+  document.getElementById("recRodar").onclick = e => {
+    pare(e);
+    DC.executar(dcRec, [{ ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true, ms: 5011, lento: true }, { ok: true }]).then(() => {
+      document.getElementById("recTxt").innerHTML = "🛟 Voltou em <b>≈ 5 s</b> (o RTO medido) e nenhum dado foi perdido. Se o requisito fosse “voltar em até 3 s”, seria defeito.";
+      confete(50);
+    });
+  };
+
+  DC.montar(document.getElementById("dcPratica"), { url: SITE + "/lento/", suites: [{ nome: "Performance", casos: ["Média responde", "Salvar responde"] }, { nome: "Estresse", casos: ["Ruptura com 40"] }, { nome: "Recuperação", casos: ["Volta após a queda"] }], caso: "Média responde", etapas: CASO_TEMPO });
+
+  Deck.on("fim", { entra() { setTimeout(() => confete(80), 1800); } });
+</script>
+</body>
+</html>
